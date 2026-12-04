@@ -1,0 +1,89 @@
+name: Build and deploy to Cloud Run
+
+on:
+  pull_request:          # build only, to catch problems before merging
+  push:
+    branches: [main]     # build, then deploy
+  workflow_dispatch:     # manual run from the Actions tab
+
+permissions:
+  contents: read
+  id-token: write        # needed for keyless Google Cloud login
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  REGION: northamerica-northeast1
+  SERVICE: inala-web
+  REPOSITORY: inala                 # Artifact Registry repository name
+  RUNTIME_SA: inala-web             # service account the website runs as
+
+jobs:
+  build:
+    name: Build and check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build React app
+        working-directory: client
+        run: |
+          npm install
+          npm run build
+
+      - name: Install server dependencies and check syntax
+        working-directory: server
+        run: |
+          npm install
+          node --check server.js
+          node --check pricing.js
+
+  deploy:
+    name: Deploy to Cloud Run
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+
+      - name: Build and push container image
+        run: |
+          IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/${SERVICE}:${GITHUB_SHA}"
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Deploy to Cloud Run
+        id: deploy
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ env.SERVICE }}
+          region: ${{ env.REGION }}
+          image: ${{ env.IMAGE }}
+          env_vars: NODE_ENV=production
+          secrets: JWT_SECRET=jwt-secret:latest
+          flags: >-
+            --allow-unauthenticated
+            --service-account=${{ env.RUNTIME_SA }}@${{ env.PROJECT_ID }}.iam.gserviceaccount.com
+
+      - name: Show the live URL
+        run: echo "Deployed to ${{ steps.deploy.outputs.url }}"

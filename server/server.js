@@ -1,0 +1,151 @@
+"use strict";
+const path = require("path");
+const express = require("express");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
+const cookieParser = require("cookie-parser");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const { Firestore } = require("@google-cloud/firestore");
+const { RATES, EXTRAS, MIN_CHARGE, priceQuote } = require("./pricing");
+
+const PROD = process.env.NODE_ENV === "production";
+if (PROD && !process.env.JWT_SECRET) {
+  console.error("JWT_SECRET is required in production.");
+  process.exit(1);
+}
+const SECRET = process.env.JWT_SECRET || "dev-only-secret-do-not-use-in-production";
+const COOKIE = "inala_session";
+const EMAIL_RE = /^[^@\s\/]+@[^@\s\/]+\.[^@\s\/]+$/;
+
+const db = new Firestore(); // Uses the Cloud Run service account automatically.
+const app = express();
+app.set("trust proxy", 1);
+
+app.use(helmet({
+  contentSecurityPolicy: {
+    useDefaults: true,
+    directives: {
+      "default-src": ["'self'"],
+      "script-src": ["'self'"],
+      "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      "font-src": ["https://fonts.gstatic.com"],
+      "img-src": ["'self'", "data:"],
+      "upgrade-insecure-requests": PROD ? [] : null
+    }
+  }
+}));
+app.use(express.json({ limit: "20kb" }));
+app.use(cookieParser());
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false,
+  message: { error: "Too many attempts. Please wait a few minutes and try again." }
+});
+const apiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: true, legacyHeaders: false });
+app.use("/api", apiLimiter);
+
+const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+const normEmail = (v) => String(v || "").trim().toLowerCase();
+
+function startSession(res, email) {
+  const token = jwt.sign({ email }, SECRET, { expiresIn: "7d" });
+  res.cookie(COOKIE, token, { httpOnly: true, secure: PROD, sameSite: "lax", maxAge: 7 * 24 * 3600 * 1000 });
+}
+function sessionEmail(req) {
+  try { return jwt.verify(req.cookies[COOKIE] || "", SECRET).email; } catch (e) { return null; }
+}
+function requireAuth(req, res, next) {
+  const email = sessionEmail(req);
+  if (!email) return res.status(401).json({ error: "Please sign in to continue." });
+  req.userEmail = email;
+  next();
+}
+
+app.get("/healthz", (req, res) => res.send("ok"));
+
+app.get("/api/config", (req, res) => {
+  res.json({ rates: RATES, extras: EXTRAS, minCharge: MIN_CHARGE });
+});
+
+app.get("/api/me", wrap(async (req, res) => {
+  const email = sessionEmail(req);
+  if (!email) return res.json({ user: null });
+  const snap = await db.collection("users").doc(email).get();
+  if (!snap.exists) return res.json({ user: null });
+  res.json({ user: { email, name: snap.get("name") } });
+}));
+
+app.post("/api/register", authLimiter, wrap(async (req, res) => {
+  const name = String(req.body.name || "").trim().slice(0, 100);
+  const email = normEmail(req.body.email);
+  const password = String(req.body.password || "");
+  if (!name) return res.status(400).json({ error: "Enter your full name." });
+  if (!EMAIL_RE.test(email)) return res.status(400).json({ error: "Enter a valid email address." });
+  if (password.length < 8 || password.length > 200) {
+    return res.status(400).json({ error: "Use a password with 8 to 200 characters." });
+  }
+  const passwordHash = await bcrypt.hash(password, 12);
+  try {
+    await db.collection("users").doc(email).create({ name, passwordHash, createdAt: new Date() });
+  } catch (e) {
+    if (e.code === 6) return res.status(409).json({ error: "That email already has an account. Sign in instead." });
+    throw e;
+  }
+  startSession(res, email);
+  res.status(201).json({ user: { email, name } });
+}));
+
+app.post("/api/login", authLimiter, wrap(async (req, res) => {
+  const email = normEmail(req.body.email);
+  const password = String(req.body.password || "");
+  const bad = () => res.status(401).json({ error: "Email or password is incorrect." });
+  if (!EMAIL_RE.test(email) || !password || password.length > 200) return bad();
+  const snap = await db.collection("users").doc(email).get();
+  if (!snap.exists) return bad();
+  const ok = await bcrypt.compare(password, snap.get("passwordHash"));
+  if (!ok) return bad();
+  startSession(res, email);
+  res.json({ user: { email, name: snap.get("name") } });
+}));
+
+app.post("/api/logout", (req, res) => {
+  res.clearCookie(COOKIE, { httpOnly: true, secure: PROD, sameSite: "lax" });
+  res.json({ ok: true });
+});
+
+app.post("/api/quotes", requireAuth, wrap(async (req, res) => {
+  const q = priceQuote(req.body.sqft, req.body.carpetType, req.body.extras);
+  if (q.error) return res.status(400).json({ error: q.error });
+  const doc = {
+    email: req.userEmail,
+    sqft: q.sqft, carpetType: q.carpetType, extras: q.extras, extraIds: q.extraIds,
+    total: q.total, status: "submitted", createdAt: new Date()
+  };
+  const ref = await db.collection("quotes").add(doc);
+  // TODO: send a notification email to Inala staff here (SendGrid, Mailgun, etc.).
+  res.status(201).json({ quote: { id: ref.id, ...doc, createdAt: doc.createdAt.toISOString() } });
+}));
+
+app.get("/api/quotes", requireAuth, wrap(async (req, res) => {
+  const snap = await db.collection("quotes").where("email", "==", req.userEmail).limit(100).get();
+  const quotes = snap.docs.map((d) => {
+    const x = d.data();
+    return {
+      id: d.id, createdAt: x.createdAt.toDate().toISOString(), sqft: x.sqft,
+      carpetType: x.carpetType, extras: x.extras || [], total: x.total, status: x.status
+    };
+  }).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  res.json({ quotes });
+}));
+
+app.use("/api", (req, res) => res.status(404).json({ error: "Not found." }));
+app.use(express.static(path.join(__dirname, "..", "client", "dist"), { maxAge: "1h" }));
+
+app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+  console.error(err);
+  res.status(500).json({ error: "Something went wrong. Please try again." });
+});
+
+const port = process.env.PORT || 8080;
+app.listen(port, () => console.log("Inala website listening on port " + port));
