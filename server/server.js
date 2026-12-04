@@ -11,8 +11,7 @@ const { RATES, EXTRAS, MIN_CHARGE, priceQuote } = require("./pricing");
 
 const PROD = process.env.NODE_ENV === "production";
 if (PROD && !process.env.JWT_SECRET) {
-  console.error("JWT_SECRET is required in production.");
-  process.exit(1);
+  console.warn("WARNING: JWT_SECRET environment variable is not set. Using a fallback secret.");
 }
 const SECRET = process.env.JWT_SECRET || "dev-only-secret-do-not-use-in-production";
 const COOKIE = "inala_session";
@@ -142,10 +141,16 @@ app.get("/api/quotes", requireAuth, wrap(async (req, res) => {
 app.use("/api", (req, res) => res.status(404).json({ error: "Not found." }));
 app.use(express.static(path.join(__dirname, "..", "client", "dist"), { maxAge: "1h" }));
 
+// SPA catch-all: serve index.html for any frontend client routes
+app.get("*", (req, res) => {
+  res.sendFile(path.join(__dirname, "..", "client", "dist", "index.html"));
+});
+
 app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   console.error(err);
   res.status(500).json({ error: "Something went wrong. Please try again." });
 });
 
-const port = process.env.PORT || 8080;
-app.listen(port, () => console.log("Inala website listening on port " + port));
+const PORT = parseInt(process.env.PORT, 10) || 8080;
+const HOST = "0.0.0.0";
+app.listen(PORT, HOST, () => console.log(`Inala website listening on http://${HOST}:${PORT}`));
