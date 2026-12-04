@@ -19,7 +19,8 @@ env:
   REGION: northamerica-northeast1
   SERVICE: inala-web
   REPOSITORY: inala                 # Artifact Registry repository name
-  RUNTIME_SA: inala-web             # service account the website runs as
+  WIF_PROVIDER: projects/373951769736/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+  SERVICE_ACCOUNT: gh-actions-deployer@inala-development-project.iam.gserviceaccount.com
 
 jobs:
   build:
@@ -57,8 +58,8 @@ jobs:
       - id: auth
         uses: google-github-actions/auth@v2
         with:
-          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.SERVICE_ACCOUNT }}
 
       - uses: google-github-actions/setup-gcloud@v2
 
@@ -76,11 +77,10 @@ jobs:
         id: deploy
         uses: google-github-actions/deploy-cloudrun@v2
         with:
-          service: ${{ env.SERVICE }}
+          service: ${{ env.SERVICE_NAME }}
           region: ${{ env.REGION }}
           image: ${{ env.IMAGE }}
           env_vars: NODE_ENV=production
-          secrets: JWT_SECRET=jwt-secret:latest
           flags: >-
             --allow-unauthenticated
             --service-account=${{ env.RUNTIME_SA }}@${{ env.PROJECT_ID }}.iam.gserviceaccount.com

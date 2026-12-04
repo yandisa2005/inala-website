@@ -81,7 +81,7 @@ To update the site, edit the files and run the step 5 command again.
 - Consider reCAPTCHA on sign-up, and `--min-instances=1` to avoid cold starts.
 
 ## Automatic deploys with GitHub Actions
-The workflow in `.github/workflows/deploy.yml` runs on GitHub:
+The workflow in `.github/workflows/deploy-runner.yml` runs on GitHub:
 - **Pull requests:** builds the React app and checks the server (no deploy).
 - **Push to `main`:** builds, then builds a container image, pushes it to Artifact Registry, and deploys it to Cloud Run.
 - **Manual run:** from the repository's Actions tab.
