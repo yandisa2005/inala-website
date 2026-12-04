@@ -91,4 +91,6 @@ jobs:
             --set-env-vars NODE_ENV=production
 
       - name: Show the live URL
-        run: echo "Deployed to ${{ steps.deploy.outputs.url }}"
+        run: |
+          SERVICE_URL=$(gcloud run services describe "${SERVICE}" --project "${PROJECT_ID}" --region "${REGION}" --format="value(status.url)")
+          echo "Deployed to ${SERVICE_URL}"
