@@ -37,20 +37,20 @@ jobs:
       - name: Build React app
         working-directory: client
         run: |
-          npm install
+          npm ci
           npm run build
 
       - name: Install server dependencies and check syntax
         working-directory: server
         run: |
-          npm install
+          npm ci
           node --check server.js
           node --check pricing.js
 
   deploy:
     name: Deploy to Cloud Run
     needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -59,13 +59,19 @@ jobs:
       - id: auth
         uses: google-github-actions/auth@v2
         with:
+          token_format: access_token
           workload_identity_provider: ${{ env.WIF_PROVIDER }}
           service_account: ${{ env.SERVICE_ACCOUNT }}
 
-      - uses: google-github-actions/setup-gcloud@v2
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
 
-      - name: Configure Docker for Artifact Registry
-        run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+      - name: Log in to Artifact Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGION }}-docker.pkg.dev
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
 
       - name: Build and push container image
         run: |
@@ -74,17 +80,15 @@ jobs:
           docker push "$IMAGE"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
 
-      - name: Deploy to Cloud Run
-        id: deploy
-        uses: google-github-actions/deploy-cloudrun@v2
-        with:
-          service: ${{ env.SERVICE }}
-          region: ${{ env.REGION }}
-          image: ${{ env.IMAGE }}
-          env_vars: NODE_ENV=production
-          flags: >-
-            --allow-unauthenticated
-            --service-account=${{ env.RUNTIME_SA }}@${{ env.PROJECT_ID }}.iam.gserviceaccount.com
+      - name: Deploy Container to Cloud Run
+        run: |
+          gcloud run deploy "${SERVICE}" \
+            --project "${PROJECT_ID}" \
+            --image "${IMAGE}" \
+            --region "${REGION}" \
+            --allow-unauthenticated \
+            --service-account "${RUNTIME_SA}@${PROJECT_ID}.iam.gserviceaccount.com" \
+            --set-env-vars NODE_ENV=production
 
       - name: Show the live URL
         run: echo "Deployed to ${{ steps.deploy.outputs.url }}"
