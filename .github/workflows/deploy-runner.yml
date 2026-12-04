@@ -73,7 +73,7 @@ jobs:
       # 4. Build Container Image via Cloud Build and Poll Status
       - name: Build and Push Image
         run: |
-          IMAGE_TAG="us-central1-docker.pkg.dev/${PROJECT_ID}/inala/inala-website:${{ github.sha }}"
+          IMAGE_TAG="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/${SERVICE}:${{ github.sha }}"
           
           # 1. Trigger build asynchronously and capture the Build ID
           BUILD_ID=$(gcloud builds submit . \
