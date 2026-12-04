@@ -73,17 +73,16 @@ jobs:
       # 4. Build Container Image via Cloud Build and Poll Status
       - name: Build and Push Image
         run: |
-#          IMAGE_TAG="us-central1-docker.pkg.dev/${GCP_PROJECT_ID}/${REPOSITORY}/${SERVICE}:${{ github.sha }}"
           IMAGE_TAG="us-central1-docker.pkg.dev/${GCP_PROJECT_ID}/inala/inala-website:${{ github.sha }}"
           
           # 1. Trigger build asynchronously and capture the Build ID
           BUILD_ID=$(gcloud builds submit . \
-            --project "${PROJECT_ID}" \
+            --project "$GCP_PROJECT_ID" \
             --tag "$IMAGE_TAG" \
             --async \
             --format="value(id)")
-
-          echo "Submitted Cloud Build: $BUILD_ID"
+          
+          echo "Submitted build: $BUILD_ID"
 
           # 2. Poll until build finishes without attempting to stream stdout logs
           while true; do
