@@ -87,7 +87,7 @@ jobs:
             --image "${IMAGE}" \
             --region "${REGION}" \
             --allow-unauthenticated \
-            --service-account "${RUNTIME_SA}@${PROJECT_ID}.iam.gserviceaccount.com" \
+            --service-account="box-mcp-runner-sa@${{ env.PROJECT_ID }}.iam.gserviceaccount.com" \
             --set-env-vars NODE_ENV=production
 
       - name: Show the live URL
