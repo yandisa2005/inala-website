@@ -77,7 +77,7 @@ jobs:
           
           # 1. Trigger build asynchronously and capture the Build ID
           BUILD_ID=$(gcloud builds submit . \
-            --project "$GCP_PROJECT_ID" \
+            --project "${PROJECT_ID}" \
             --tag "$IMAGE_TAG" \
             --async \
             --format="value(id)")
