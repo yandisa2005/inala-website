@@ -116,7 +116,7 @@ jobs:
             --timeout 300s \
             --add-cloudsql-instances="${CLOUDSQL_INSTANCE}" \
             --set-env-vars "NODE_ENV=production,DB_HOST=/cloudsql/${CLOUDSQL_INSTANCE},DB_NAME=${{ vars.DB_NAME || 'postgres' }}" \
-            --set-secrets "INALA_DB_USER=INALA_DB_USER:latest,INALA_DB_PASSWORD=INALA_DB_PASSWORD:latest,JWT_SECRET=JWT_SECRET:latest"
+            --set-secrets "INALA_DB_USER=INALA_DB_USER:latest,INALA_DB_PASSWORD=INALA_DB_PASSWORD:latest"
 
       - name: Show the live URL
         run: |
