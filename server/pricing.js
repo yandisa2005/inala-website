@@ -10,6 +10,7 @@ const RATES = {
   "Berber": 0.35,
   "Not sure": 0.32
 };
+
 const EXTRAS = [
   { id: "stain", label: "Stain treatment", price: 30 },
   { id: "pet", label: "Pet odour treatment", price: 45 },
