@@ -35,7 +35,7 @@ const poolConfig = process.env.DATABASE_URL
       host: dbHost,
       port: dbPort,
       database: dbName,
-      ssl: PROD && dbHost && dbHost !== "localhost" && dbHost !== "127.0.0.1" ? { rejectUnauthorized: false } : undefined
+      ssl: PROD && dbHost && !dbHost.startsWith("/") && dbHost !== "localhost" && dbHost !== "127.0.0.1" ? { rejectUnauthorized: false } : undefined
     }
   : undefined;
 
