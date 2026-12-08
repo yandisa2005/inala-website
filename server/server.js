@@ -17,8 +17,8 @@ const SECRET = process.env.JWT_SECRET || "dev-only-secret-do-not-use-in-producti
 const COOKIE = "inala_session";
 const EMAIL_RE = /^[^@\s\/]+@[^@\s\/]+\.[^@\s\/]+$/;
 
-const dbUser = process.env.INALA_DB_USER || process.env.INALA_DB_UER || process.env.PGUSER;
-const dbPassword = process.env.INALA_DB_PASSWORD || process.env.PGPASSWORD;
+const dbUser = process.env.INALA_INSTANCE_USER
+const dbPassword = process.env.INALA_INSTANCE_PASSWORD;
 const dbHost = process.env.DB_HOST || process.env.PGHOST;
 const dbPort = parseInt(process.env.DB_PORT || process.env.PGPORT, 10) || 5432;
 const dbName = process.env.DB_NAME || process.env.PGDATABASE;

@@ -22,7 +22,7 @@ env:
   RUNTIME_SA: inala-web-runner@inala-development-project.iam.gserviceaccount.com
   WIF_PROVIDER: projects/373951769736/locations/global/workloadIdentityPools/github-pool/providers/github-provider
   SERVICE_ACCOUNT: gh-actions-deployer@inala-development-project.iam.gserviceaccount.com
-  CLOUDSQL_INSTANCE: inala-development-project:us-east1:inala-db
+  CLOUDSQL_INSTANCE: inala-development-project:us-east1:inala-instance
 
 jobs:
   build:
@@ -117,7 +117,7 @@ jobs:
             --service-account="${RUNTIME_SA}" \
             --add-cloudsql-instances="${CLOUDSQL_INSTANCE}" \
             --set-env-vars "NODE_ENV=production,DB_HOST=/cloudsql/${CLOUDSQL_INSTANCE},DB_NAME=${{ vars.DB_NAME || 'postgres' }}" \
-            --set-secrets "INALA_DB_USER=INALA_DB_USER:latest,INALA_DB_PASSWORD=INALA_DB_PASSWORD:latest,JWT_SECRET=JWT_SECRET:latest"
+            --set-secrets "INALA_INSTANCE_USER=INALA_INSTANCE_USER:latest,INALA_INSTANCE_PASSWORD=INALA_INSTANCE_PASSWORD:latest,JWT_SECRET=JWT_SECRET:latest"
 
       - name: Show the live URL
         run: |
