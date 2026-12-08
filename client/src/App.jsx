@@ -48,7 +48,7 @@ export default function App() {
               businesses. Tell us the size and carpet type and see an estimate right away.
             </p>
             <p>Create a free account to save your quotes and request a booking.</p>
-            <Photo wide image="/public/images/living-room-carpet.jpg"
+            <Photo wide src="/images/living-room-carpet.jpg"
                    label="Photo placeholder: freshly cleaned living room carpet...."
                    alt="A freshly cleaned living room carpet" />
           </div>
