@@ -114,7 +114,6 @@ jobs:
             --allow-unauthenticated \
             --port 8080 \
             --timeout 300s \
-            --service-account="${RUNTIME_SA}@${PROJECT_ID}.iam.gserviceaccount.com" \
             --add-cloudsql-instances="${CLOUDSQL_INSTANCE}" \
             --set-env-vars "NODE_ENV=production,DB_HOST=/cloudsql/${CLOUDSQL_INSTANCE},DB_NAME=${{ vars.DB_NAME || 'postgres' }}" \
             --set-secrets "INALA_DB_USER=INALA_DB_USER:latest,INALA_DB_PASSWORD=INALA_DB_PASSWORD:latest,JWT_SECRET=JWT_SECRET:latest"
