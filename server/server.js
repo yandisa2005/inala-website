@@ -17,18 +17,34 @@ const SECRET = process.env.JWT_SECRET || "dev-only-secret-do-not-use-in-producti
 const COOKIE = "inala_session";
 const EMAIL_RE = /^[^@\s\/]+@[^@\s\/]+\.[^@\s\/]+$/;
 
-const pool = new Pool(
-  process.env.DATABASE_URL
-    ? {
-        connectionString: process.env.DATABASE_URL,
-        ssl: PROD ? { rejectUnauthorized: false } : undefined
-      }
-    : undefined
-);
+const dbUser = process.env.INALA_DB_USER || process.env.INALA_DB_UER || process.env.PGUSER;
+const dbPassword = process.env.INALA_DB_PASSWORD || process.env.PGPASSWORD;
+const dbHost = process.env.DB_HOST || process.env.PGHOST;
+const dbPort = parseInt(process.env.DB_PORT || process.env.PGPORT, 10) || 5432;
+const dbName = process.env.DB_NAME || process.env.PGDATABASE;
+
+const poolConfig = process.env.DATABASE_URL
+  ? {
+      connectionString: process.env.DATABASE_URL,
+      ssl: PROD ? { rejectUnauthorized: false } : undefined
+    }
+  : dbUser && dbPassword
+  ? {
+      user: dbUser,
+      password: dbPassword,
+      host: dbHost,
+      port: dbPort,
+      database: dbName,
+      ssl: PROD && dbHost && dbHost !== "localhost" && dbHost !== "127.0.0.1" ? { rejectUnauthorized: false } : undefined
+    }
+  : undefined;
+
+const pool = new Pool(poolConfig);
+pool.on("error", (err) => console.error("Unexpected error on idle database client", err));
 
 async function initDb() {
-  if (!process.env.DATABASE_URL && !process.env.PGHOST) {
-    console.warn("WARNING: DATABASE_URL is not set. Database operations will fail until configured.");
+  if (!process.env.DATABASE_URL && !(dbUser && dbPassword) && !process.env.PGHOST) {
+    console.warn("WARNING: Database credentials are not set. Database operations will fail until configured.");
     return;
   }
   await pool.query(`
