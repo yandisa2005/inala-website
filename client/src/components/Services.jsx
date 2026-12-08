@@ -4,7 +4,7 @@ import Photo from "./Photo.jsx";
 const SERVICES = [
   {
     title: "Residential carpet cleaning",
-    image: null,
+    image: "/images/home-cleaning.jpg",
     alt: "A technician cleaning a home carpet",
     label: "Photo placeholder: home carpet cleaning",
     text: "Deep cleaning for living rooms, bedrooms, hallways, and stairs. Hot-water extraction lifts out dirt, dust, and allergens that vacuuming leaves behind, and most carpets are dry within a few hours.",
@@ -12,7 +12,7 @@ const SERVICES = [
   },
   {
     title: "Commercial and office cleaning",
-    image: null,
+    image: "/images/office-cleaning.jpg",
     alt: "An office carpet being cleaned",
     label: "Photo placeholder: office carpet cleaning",
     text: "Regular or one-time cleaning for offices, retail spaces, and common areas. We schedule around your hours, including evenings and weekends, to keep your business running and your carpets looking professional.",
@@ -20,7 +20,7 @@ const SERVICES = [
   },
   {
     title: "Stain and spot treatment",
-    image: null,
+    image: "/images/stain-treatment.jpg",
     alt: "A stain before and after treatment",
     label: "Photo placeholder: stain treatment before and after",
     text: "Targeted treatment for coffee, wine, ink, road salt, and other stubborn marks. Results depend on the stain and the fibre, and we will tell you what to expect before we start.",
@@ -28,7 +28,7 @@ const SERVICES = [
   },
   {
     title: "Pet odour and stairs",
-    image: null,
+    image: "/images/pet-odour.jpg",
     alt: "A pet-friendly home with clean carpet",
     label: "Photo placeholder: pet-friendly home",
     text: "Odour treatment for pet accidents that reaches below the surface, plus stair cleaning where access is tight. Both can be added to your quote with one tick.",
