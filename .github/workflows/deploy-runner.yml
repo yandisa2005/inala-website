@@ -113,7 +113,7 @@ jobs:
             --allow-unauthenticated \
             --port 8080 \
             --timeout 300s \
-            --set-env-vars NODE_ENV=production
+            --set-env-vars "NODE_ENV=production,DATABASE_URL=${{ secrets.DATABASE_URL }}"
 
       - name: Show the live URL
         run: |

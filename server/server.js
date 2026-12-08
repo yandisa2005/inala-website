@@ -27,6 +27,10 @@ const pool = new Pool(
 );
 
 async function initDb() {
+  if (!process.env.DATABASE_URL && !process.env.PGHOST) {
+    console.warn("WARNING: DATABASE_URL is not set. Database operations will fail until configured.");
+    return;
+  }
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
       email VARCHAR(255) PRIMARY KEY,
@@ -216,11 +220,7 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
 const PORT = parseInt(process.env.PORT, 10) || 8080;
 const HOST = "0.0.0.0";
 
-initDb()
-  .then(() => {
-    app.listen(PORT, HOST, () => console.log(`Inala website listening on http://${HOST}:${PORT}`));
-  })
-  .catch((err) => {
-    console.error("Database initialization failed:", err);
-    process.exit(1);
-  });
+app.listen(PORT, HOST, () => {
+  console.log(`Inala website listening on http://${HOST}:${PORT}`);
+  initDb().catch((err) => console.error("Database initialization failed:", err));
+});
