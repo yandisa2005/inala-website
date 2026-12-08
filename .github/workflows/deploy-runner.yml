@@ -114,7 +114,7 @@ jobs:
             --port 8080 \
             --timeout 300s \
             --set-env-vars "NODE_ENV=production,DB_HOST=${{ vars.DB_HOST }},DB_NAME=${{ vars.DB_NAME || 'postgres' }}" \
-            --set-secrets "INALA_DB_UER=INALA_DB_UER:latest,INALA_DB_PASSWORD=INALA_DB_PASSWORD:latest"
+            --set-secrets "INALA_DB_USER=INALA_DB_USER:latest,INALA_DB_PASSWORD=INALA_DB_PASSWORD:latest"
 
       - name: Show the live URL
         run: |
